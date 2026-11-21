@@ -8,6 +8,13 @@ logs/
 # Course material that is not mine to publish
 course/
 
+# LaTeX build files of the report (the .tex, its figures and the PDF are kept)
+docs/report/*.aux
+docs/report/*.log
+docs/report/*.out
+docs/report/*.toc
+docs/report/*.synctex.gz
+
 # Python
 .venv/
 __pycache__/

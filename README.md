@@ -22,7 +22,7 @@ prepare, and residents who felt the February 2023 earthquake.
   2025 (a swarm of 351 events between Santorini and Amorgos in February, with no large
   mainshock, so it stays in the count without aftershocks), 2020 and 2011.
 - **Where:** along the Hellenic arc (south of Crete, Karpathos, Santorini), the North and East
-  Anatolian faults, and the Zagros in Iran.
+  Anatolian faults, and the Iran–Turkey and Iran–Iraq border regions.
 - **Nearest towns:** towns on and near the south-east of Crete lead: Néa Anatolí is the
   nearest town of 202 earthquakes, Karpathos 193, Kaló Chorió 187 and Pýrgos 173; then Firá
   (Santorini) 110 and Anáfi 108, near the 2025 swarm. In Turkey: Timar, near Lake Van, 91 and
@@ -172,6 +172,7 @@ src/load/warehouse.py      star schema, one-transaction load, re-run check
 dashboard/app.py           the Dash application (styles in dashboard/assets/)
 tests/                     pytest unit tests
 docs/                      business rules, data tests, diagrams, demo sheet, AI log, proposal
+docs/report/               the report: report.tex (LaTeX), its figures, and report.pdf
 scripts/proof_topic3.py    the proof-of-access script of the proposal, kept unchanged as history
 .github/workflows/ci.yml   continuous integration
 ```

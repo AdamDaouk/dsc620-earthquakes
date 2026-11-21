@@ -1,0 +1,417 @@
+\documentclass[12pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage{parskip}
+\usepackage{titling}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage[section]{placeins}   % added: figures and tables never float past their section
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc}
+
+
+\definecolor{LAUgreen}{RGB}{1,105,80}
+\definecolor{subtitlegray}{gray}{0.4}
+\colorlet{bar}{LAUgreen}
+\colorlet{accent}{subtitlegray}
+
+% Underlined links in brand colour
+\usepackage[normalem]{ulem}
+\usepackage[colorlinks=true,linkcolor=LAUgreen,citecolor=LAUgreen,urlcolor=LAUgreen]{hyperref}
+\renewcommand\UrlFont{\color{LAUgreen}\ttfamily\underline}
+
+% Section headings in brand colour
+\usepackage{sectsty}
+\sectionfont{\color{LAUgreen}}
+\subsectionfont{\color{LAUgreen}}
+\subsubsectionfont{\color{LAUgreen}}
+
+% Custom column type for tables
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}   % added: a ragged-right tabularx column
+
+% Added for this report: smaller captions, compact lists, a macro for code names
+\usepackage[font=small,labelfont=bf]{caption}
+\setlist{itemsep=1pt,topsep=1pt}
+\newcommand{\code}[1]{\texttt{#1}}
+% Let figures and tables share pages with text instead of getting pages of their own
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.85}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{5}
+
+\begin{document}
+
+% =========================================================
+% Title page
+% =========================================================
+\begin{titlepage}
+  \noindent
+  \color{bar}\rule{8pt}{\textheight}%
+  \hspace{1.2cm}%
+  \begin{minipage}[b][\textheight][t]{0.85\textwidth}
+    \raggedright
+
+    \includegraphics[height=4cm]{Logo.jpg}\par
+    \vspace*{1.0cm}
+
+    {\Huge\bfseries DSC 620 Data Engineering\par}
+    \vspace{0.25cm}
+    {\Large\itshape \textcolor{accent}{Course Project Report}\par}
+    \vspace{0.9cm}
+    {\large \textbf{Earthquakes Around Lebanon, Cyprus and Turkey, 2000--2025:\\ An End-to-End Data Pipeline}\par}
+    \vspace{0.4cm}
+    {\normalsize \textcolor{accent}{Topic 3, working alone. Instructor: Ahmad Audi.}\par}
+    \vspace{0.15cm}
+    {\normalsize \textcolor{accent}{Repository:} \href{https://github.com/AdamDaouk/dsc620-earthquakes}{\uline{\texttt{github.com/AdamDaouk/dsc620-earthquakes}}} \textcolor{accent}{(tag \texttt{v1.0})}\par}
+
+    \vfill
+    {\large \textbf{Adam Daouk}\par}
+    \vspace{0.25cm}
+    {\large December 2026\par}
+
+    \vspace{0.6cm}
+    {\small \textcopyright~\the\year. All rights reserved.}
+    \vspace*{0.3cm}
+
+  \end{minipage}
+\end{titlepage}
+
+% =========================================================
+\section{Question and users}
+
+\textbf{Question.} From 2000 to 2025, how often did earthquakes of magnitude 4 or more strike
+the region around Lebanon, Cyprus and Turkey (32 to 43\textdegree{}N, 25 to 45\textdegree{}E),
+where were they concentrated, and which towns were closest to them, especially in Lebanon?
+
+\textbf{Users.} Lebanese civil-protection planners, municipalities and insurers deciding where to
+prepare, and residents who felt the February 2023 earthquake. Two kinds of answers are kept apart
+throughout: the \textbf{region} (earthquakes per year with and without aftershocks, where they
+struck, the towns nearest to the most of them) and \textbf{Lebanon} (earthquakes within 100\,km of a
+Lebanese place, and the places nearest to them). The report is written for a data team taking over
+the pipeline; \code{README.md} explains how to run it. All numbers come from the runs of 21~November 2026.
+
+% =========================================================
+\section{Sources}
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}L{1.8cm}YY@{}}
+\toprule
+ & \textbf{USGS earthquake catalogue} & \textbf{GeoNames \code{cities1000.zip} and \code{LB.zip}}\\
+\midrule
+Type & API (FDSN event web service) & files: zipped tab-separated UTF-8 text, no header, 19 columns\\
+Access & \code{count} and \code{query} endpoints, GeoJSON, paged with \code{limit} and \code{offset}; no key & direct download; no key\\
+Volume & 5,194 events (2000--2025) in 28 pages & 172,046 towns; 24,746 Lebanese places\\
+Updates & continuous; events are revised after publication & re-exported daily\\
+Terms & U.S.\ public domain & CC BY 4.0\\
+\bottomrule
+\end{tabularx}
+\caption{The two sources, both free, with no key or login.}
+\label{tab:sources}
+\end{table}
+
+\textbf{Profiling USGS} (logged on every run):
+\begin{itemize}
+\item 5,194 events with distinct ids, all of type \emph{earthquake}, no missing value; magnitudes
+  4.0 to 7.8, depths 0 to 176\,km; each year's total equals the USGS count.
+\item 11 magnitude types: mb 4,014, mwr 349, ml 283, mww 273, mwc 147, md 102, mwb 18 and 8 others,
+  three of type \emph{m}, whose scale is unknown. A 4.2\,mb and a 4.2\,mww are different measurements.
+\item 2,284 events (44\,\%) sit at exactly 10\,km depth, the depth USGS fixes when it is unknown.
+\item 730 \code{place} strings lost their letters outside Latin-1 (Nurda\u{g}\i{} became
+  \code{Nurda??}), so town names come from GeoNames.
+\end{itemize}
+
+\textbf{Profiling GeoNames.} The files are read as text, so codes keep their leading zeros,
+Namibia's code \code{NA} is not taken for a missing value and quotes stay letters; a population of 0
+means \emph{unknown}. \code{cities1000} has 4,744 towns inside the box and 6,043 with a
+1\textdegree{} margin, but only \textbf{50 Lebanese towns}. \code{LB.zip} has 3,723 populated places
+(class P), only \textbf{42 with a population figure}, as the instructor counted; rule R4 removes 7
+abandoned, 2 historical and 1 destroyed place, leaving 3,713. The Lebanon answers therefore use \code{LB.zip}.
+
+% =========================================================
+\section{Architecture}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/architecture.png}
+\caption{From the sources to the dashboard; the three data layers are drawn in blue.}
+\label{fig:architecture}
+\end{figure}
+
+One command, \code{python run\_pipeline.py}, runs the five steps and logs them to the console and
+\code{logs/pipeline.log}. The \textbf{raw layer} (\code{data/raw/}) keeps every response as received,
+the \textbf{staging layer} (\code{data/staging.db}) one typed table per source file, and the
+\textbf{warehouse} (\code{data/warehouse.db}) the star schema, both in SQLite. The dashboard reads
+only the warehouse, read-only; every setting and rule number lives in \code{src/config.py}.
+
+% =========================================================
+\section{Extraction}
+
+\textbf{USGS.} The catalogue is queried one UTC year at a time, with the same parameters on both
+endpoints: the box, magnitude 4 or more, and the year up to 31~December 23:59:59.999
+(\code{endtime} is inclusive, so midnight would otherwise fall in two years). The \code{count}
+endpoint comes first; then \code{query} is read in pages of 500 events ordered by time, with
+\code{offset} 1, 501, 1,001\ldots{} until a page holds fewer than 500. 2023 and 2025 took two pages.
+
+\textbf{GeoNames and the raw layer.} The two zips are downloaded and their lines counted, which also
+proves them complete; as GeoNames re-exports daily, a file already held is requested with
+\code{If-Modified-Since}, and a \emph{304 Not Modified} answer keeps our copy. Every response is
+saved byte for byte; \code{data/raw/manifest.csv} lists each file's source, URL, extraction time,
+records, size and SHA-256 hash, proving it was never edited. Each source downloads into a temporary
+folder that replaces its raw folder only once complete: a re-run replaces files, never adds to them,
+and a failed run leaves the old ones.
+
+\textbf{Failures, limits and politeness.} Requests send a User-Agent with a contact e-mail from
+\code{.env} (never committed), time out after 60 seconds and are followed by a one-second pause.
+Network errors, \emph{429} and 5xx answers are retried after 10, 20, 40 and 80 seconds, or as long
+as \code{Retry-After} asks; a 4xx answer stops at once. This was tested for real when GeoNames
+refused \code{LB.zip} four times in 14 seconds on 21~November: the run stopped, the GeoNames files
+and the warehouse stayed as they were, and the retries were then made more patient.
+
+% =========================================================
+\section{Transformation and data quality}
+
+\textbf{Staging} (one table per source file). \code{stg\_earthquakes}: one row per record, columns
+renamed and cast, times converted from milliseconds to UTC, magnitude types in lower case, empty
+strings made missing, the raw file of each row kept. \code{stg\_towns}: \code{cities1000} in the box
+plus 1\textdegree{}. \code{stg\_lebanese\_places}: \code{LB.zip} after R4. No row is deleted: the
+quarantine tests write their reasons in an \code{invalid\_reason} column, and only valid rows go on.
+
+\textbf{Joins.} Every valid earthquake is joined to its nearest town (R3) and its nearest Lebanese
+place (R4) by great-circle distance (haversine, $R = 6{,}371$\,km), computed with numpy for blocks of
+500 earthquakes against every candidate:
+\[
+d = 2R \arcsin \sqrt{\sin^2\tfrac{\varphi_2-\varphi_1}{2}
+    + \cos\varphi_1 \cos\varphi_2 \sin^2\tfrac{\lambda_2-\lambda_1}{2}} .
+\]
+A stop test checks each join: 5,194 rows before and after, no event id twice, no earthquake without a place.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}L{3.3cm}X@{}}
+\toprule
+\textbf{Rule} & \textbf{Definition (numbers in \code{src/config.py})}\\
+\midrule
+R1 Region & epicentre in 32--43\textdegree{}N, 25--45\textdegree{}E, magnitude 4.0 or more, 2000--2025 (UTC)\\
+R2 Magnitude band & 4.0--4.9, 5.0--5.9, 6.0--6.9, 7.0 and above; lower bound included\\
+R3 Nearest town & \code{cities1000} town (box plus 1\textdegree{}) at the smallest great-circle distance\\
+R4 Nearest Lebanese place & \code{LB.zip} place of class P, except abandoned, historical and destroyed ones (PPLQ, PPLH, PPLW)\\
+R5 Within 100\,km & the R4 distance is 100\,km or less\\
+R6 Aftershock & below 7.0, at most 30 days after and 100\,km from an event of 7.0 or more, whose id becomes its \code{sequence\_id} (the largest, then the earliest, if several qualify)\\
+\bottomrule
+\end{tabularx}
+\caption{Business rules (\code{docs/business\_rules.md}).}
+\label{tab:rules}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}X L{2.1cm}L{2.4cm}@{}}
+\toprule
+\textbf{Test (table)} & \textbf{Severity} & \textbf{Result}\\
+\midrule
+Earthquakes: unique id (older version of a revised event), not null, event type, magnitude 4--10, depth $-10$ to 700\,km, inside the box (6 tests) & quarantine & 0 rows\\
+GeoNames: unique \code{geonameid}, not null, Lebanese place inside Lebanon (3 tests) & quarantine & 0 rows\\
+One row per earthquake after each join; every fact key in its dimension; entered = loaded + quarantined & stop & all passed\\
+Events received = USGS count, per year; magnitude type documented by USGS & warn & 26 of 26 years; 3 events of type \emph{m}\\
+\bottomrule
+\end{tabularx}
+\caption{The 14 data tests run on every run (\code{src/quality/checks.py}, \code{docs/data\_tests.md}).}
+\label{tab:tests}
+\end{table}
+
+\begin{table}[htbp]
+\centering\footnotesize
+\begin{tabular}{@{}lrlrrr@{}}
+\toprule
+\textbf{Staging table} & \textbf{Read} & \textbf{Out of scope (rule)} & \textbf{Entered} & \textbf{Quarantined} & \textbf{Loaded}\\
+\midrule
+\code{stg\_earthquakes} & 5,194 & none & 5,194 & 0 & 5,194\\
+\code{stg\_towns} & 172,046 & 166,003 (R3 box) & 6,043 & 0 & 6,043\\
+\code{stg\_lebanese\_places} & 24,746 & 21,033 (class, R4) & 3,713 & 0 & 3,713\\
+\bottomrule
+\end{tabular}
+\caption{Row counts, loaded into \code{fact\_earthquake}, \code{dim\_town} and \code{dim\_lebanese\_place}: entered = loaded + quarantined.}
+\label{tab:counts}
+\end{table}
+
+No row failed a quarantine test: USGS reviews its catalogue and the API already filters by box and
+magnitude. The unit tests feed the tests bad rows (a missing magnitude, a quarry blast, an epicentre
+outside the box, an old version of a revised event) to prove they catch them; such a row would go to
+the \code{quarantine} table with its source, id, reasons and run time.
+
+% =========================================================
+\section{Data model}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/schema.png}
+\caption{The star schema in \code{data/warehouse.db}, with the two data-quality tables beside it.}
+\label{fig:schema}
+\end{figure}
+
+\textbf{Grain: one row of \code{fact\_earthquake} per earthquake}, identified by its USGS event id.
+That is the grain of the question: every answer counts earthquakes, filtered or grouped by year,
+band, nearest town, nearness to Lebanon or aftershock flag. A coarser grain (per day or per town)
+would lose the magnitude type and the distances, and the source has nothing finer. \code{dim\_date}
+is a full calendar of 9,497 days (key \code{YYYYMMDD}, UTC), so that a quiet year counts as zero;
+\code{dim\_town} and \code{dim\_lebanese\_place}, keyed by GeoNames id, keep the region and Lebanon
+answers apart. SQLite enforces the primary and foreign keys and \code{CHECK}s on the 0/1 flags.
+
+% =========================================================
+\section{Results}
+
+\subsection{Region}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.66\textwidth]{figures/dashboard_region_map.png}
+\caption{Dashboard: the filters, the region's headline numbers and the epicentres by magnitude band.}
+\label{fig:map}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/dashboard_region_charts.png}
+\caption{Dashboard: earthquakes per year, aftershocks in orange, and the towns that are the nearest town of the most earthquakes.}
+\label{fig:charts}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}l*{13}{r}@{}}
+\toprule
+Year & 2000 & 2001 & 2002 & 2003 & 2004 & 2005 & 2006 & 2007 & 2008 & 2009 & 2010 & 2011 & 2012\\
+All & 116 & 123 & 94 & 120 & 144 & 205 & 117 & 173 & 147 & 99 & 94 & 281 & 177\\
+Aftershocks & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 145 & 0\\
+\midrule
+Year & 2013 & 2014 & 2015 & 2016 & 2017 & 2018 & 2019 & 2020 & 2021 & 2022 & 2023 & 2024 & 2025\\
+All & 152 & 141 & 164 & 102 & 176 & 113 & 131 & 459 & 253 & 158 & 725 & 167 & 563\\
+Aftershocks & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 26 & 0 & 0 & 339 & 0 & 0\\
+\bottomrule
+\end{tabular}
+\caption{Earthquakes per year in the region (each total equals the USGS count) and the aftershocks among them (R6).}
+\label{tab:years}
+\end{table}
+
+\textbf{How often.} 5,194 earthquakes in 26 years, 200 a year; 4,684 (180 a year) without the 510
+aftershocks. 92\,\% are below magnitude 5; 353 are 5.0 to 5.9, 36 are 6.0 to 6.9, and four reached
+7.0: Van (7.1, 2011, 145 aftershocks), Samos (7.0, 2020, 26), and Pazarc\i{}k (7.8) and Elbistan
+(7.5) on 6~February 2023 (225 and 114). Without aftershocks, 2023 falls from 725 to 386 and stays the
+busiest year; 2025 does not fall, as its peak is a swarm of 351 events near Santorini in February
+2025, none above 5.3, so R6 finds no mainshock.
+
+\textbf{Where and which towns.} Along the Hellenic arc (south of Crete, Karpathos, Santorini), the
+North and East Anatolian faults, and the Iran--Turkey and Iran--Iraq borders. The nearest town is
+Turkish for 2,625 earthquakes, Greek for 2,172, Cypriot for 125 and Lebanese for 12, at a median of
+15\,km. N\'ea Anatol\'i (Crete) is the nearest town of 202 earthquakes, then Karpathos 193, Kal\'o
+Chori\'o and P\'yrgos (Crete) 187 and 173, Fry (Kasos) 138, Fir\'a (Santorini) and An\'afi 110 and
+108; in Turkey, Timar near Lake Van (91) and G\"oksun (90).
+
+\subsection{Lebanon}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.66\textwidth]{figures/dashboard_lebanon.png}
+\caption{Dashboard, Lebanon section: earthquakes within 100\,km of a Lebanese place (R5).}
+\label{fig:lebanon}
+\end{figure}
+
+\textbf{34 earthquakes} came within 100\,km of a Lebanese place, 0.7\,\% of the region's; none is an
+aftershock, as the five of February 2023 lie over 100\,km from the epicentres of 6~February. 31 are
+below magnitude 5; the strongest, a 5.2 (mww) on 12~August 2024, struck 76\,km from Qarha (Akkar),
+near As Salam\={\i}yah in Syria. 13 struck within 10\,km of a Lebanese village, seven of them in the
+2008 cluster of south Lebanon (Nabatieh and South governorates): the closest 0.4\,km from Borj
+Qalaoui\'y\'e (4.3\,mb), the strongest a 5.1\,mwc 1.0\,km from Arza\"i. By year: 7 in 2008, 7 in
+2023, 3 each in 2014, 2020 and 2024. The places nearest to the most are El Aar\^ida and Qarha (Akkar,
+5 each), then Y\^aroun and Zaoutar el Gharb\^iy\'e (Nabatieh, 3 each). Through \code{cities1000}
+alone, the nearest town of 16 of them would be Syrian and of only 12 Lebanese: hence R4 uses \code{LB.zip}.
+
+% =========================================================
+\section{Running and reliability}
+
+\textbf{How to run.} \code{README.md} gives the commands: create a virtual environment, install
+\code{requirements.txt}, copy \code{.env.example} to \code{.env}, then run the pipeline (about two
+minutes) and the dashboard. The option \code{--skip-extract} rebuilds from the raw layer in seconds,
+without the network, a safety net for the live demonstration. The log reports every step:
+
+{\scriptsize
+\begin{verbatim}
+USGS 2023: 725 events received in 2 page(s); USGS count: 725
+Test (stop) row counts stg_earthquakes -> fact_earthquake: 5194 entered = 5194 loaded + 0 quarantined
+Loaded fact_earthquake       5194 rows, checksum 0096fa3f00fc9db1, unchanged since the previous run
+Re-run check: every table is identical to the previous run
+\end{verbatim}
+}
+
+\textbf{Proof that a re-run changes nothing.} The load recreates every table inside one transaction
+(a failure rolls back and keeps the previous warehouse), then compares a SHA-256 checksum of each
+table, rows in key order, with the previous run. Two full runs on 21~November, with fresh USGS
+downloads, and a run in a fresh clone that followed the README word for word gave exactly the rows
+and checksums of Table~\ref{tab:checksums}. Only the raw USGS pages differ between downloads, as each
+records when USGS generated it.
+
+\begin{table}[htbp]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrl lrl@{}}
+\toprule
+\textbf{Table} & \textbf{Rows} & \textbf{Checksum} & \textbf{Table} & \textbf{Rows} & \textbf{Checksum}\\
+\midrule
+\code{fact\_earthquake} & 5,194 & \code{0096fa3f00fc9db1} & \code{dim\_magnitude\_band} & 4 & \code{fabe9ad7235744dd}\\
+\code{dim\_date} & 9,497 & \code{eb114a625d6f0528} & \code{quarantine} & 0 & \code{4f53cda18c2baa0c}\\
+\code{dim\_town} & 6,043 & \code{618257a9f90b7d83} & \code{completeness} & 26 & \code{1d28079034fdb1d1}\\
+\code{dim\_lebanese\_place} & 3,713 & \code{3bb451ace3c139a3} & & & \\
+\bottomrule
+\end{tabular}
+\caption{The same in both runs and in the fresh clone (the quarantine's run time is left out of its checksum).}
+\label{tab:checksums}
+\end{table}
+
+\textbf{Tests and continuous integration.} 23 unit tests (pytest, no network) cover the retries,
+pagination, raw layer, staging, GeoNames format traps, every kind of data test, the haversine
+distance, rules R2 and R6, and the load's idempotence and rollback. On every push, GitHub Actions
+runs them, a one-year run, a second run that must log \emph{every table is identical}, and the
+dashboard's callbacks, on Python 3.12 and 3.13.
+
+% =========================================================
+\section{Limitations and next steps}
+
+\begin{itemize}
+\item \textbf{Magnitude types.} Magnitudes are compared as published, and 83\,\% are mb or ml, not
+  moment magnitudes. Next: convert them with published relations, or compare each type apart.
+\item \textbf{Coverage, depth and the box.} The global USGS catalogue is more complete above
+  magnitude 4.5 (national catalogues would fill gaps), 44\,\% of depths are fixed at 10\,km, and the
+  box reaches Greece and Iran. R5 measures the distance to the nearest Lebanese populated place, not
+  to the border, and R3 knows only towns of 1,000+ people (an offshore earthquake can be 236\,km away).
+\item \textbf{Aftershocks.} R6 draws a 100\,km circle around the epicentre, while the 2023 ruptures
+  ran for hundreds of kilometres: 123 earthquakes 100 to 300\,km from the Pazarc\i{}k epicentre in the
+  next 30 days are not flagged. Next: a window along the rupture, or a standard declustering method.
+\item \textbf{Extraction.} Each run downloads everything again. Next: incremental extraction with
+  the USGS \code{updatedafter} parameter and a saved watermark, updating revised events, on a schedule.
+\end{itemize}
+
+% =========================================================
+\section{AI assistant disclosure}
+
+I used Claude (Anthropic) as an assistant, under the course's three conditions. For the proposal, it
+helped write the proof-of-access script and the \LaTeX{} draft. For the project, Claude Code helped
+design and write the pipeline phase by phase, the unit tests, the continuous integration, the
+diagrams, the README and a draft of this report, and it ran the pipeline and the checks.
+\code{docs/ai\_log.md} records each session. \textcolor{red}{What I changed in its output: [to be
+written by Adam before submission].} I am responsible for the correctness of the code and of this report.
+
+\end{document}

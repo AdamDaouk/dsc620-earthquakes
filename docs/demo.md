@@ -48,7 +48,7 @@ Point at, in order:
 ## Dashboard and answer (2 minutes)
 
 1. Region tiles: 5,194 earthquakes, 510 aftershocks, strongest 7.8 (mww, 6 February 2023).
-2. Map: the Hellenic arc, the North and East Anatolian faults, the Zagros. Hover the large dark
+2. Map: the Hellenic arc, the North and East Anatolian faults, the Iran-Turkey border. Hover the large dark
    dot of 2023: magnitude type, depth, nearest town.
 3. Per year: the orange parts are the aftershocks of 2011 (Van), 2020 (Samos), 2023. Switch
    Aftershocks to Exclude: 2023 falls from 725 to 386, but 2025 stays at 563, because the
