@@ -14,7 +14,7 @@ Ctrl + mouse wheel.
 
 1. `.venv\Scripts\python run_pipeline.py` - the full run, about 3 minutes. The last lines must
    read `Re-run check: ...` and `===== Pipeline finished in ... s =====`.
-2. `.venv\Scripts\python -m pytest` - must end with `21 passed`.
+2. `.venv\Scripts\python -m pytest` - must end with `23 passed`.
 3. `.venv\Scripts\python dashboard\app.py`, open http://127.0.0.1:8050, check that the page and
    the map show, then press Ctrl+C in the window to stop it.
 
@@ -73,7 +73,8 @@ Point at, in order:
 | Question | Answer, and where |
 |---|---|
 | How do you paginate? | `extract_year` in `src/extract/usgs.py`: `limit` 500, `offset` from 1, stop at a page that is not full |
-| Rate limits and errors? | `polite_get` and `wait_before_retry` in `src/extract/common.py`: retries on network errors, 429 and 5xx, waits `Retry-After`, 1 s pause after every request, no retry on a 4xx |
+| Rate limits and errors? | `polite_get` and `wait_before_retry` in `src/extract/common.py`: retries on network errors, 429 and 5xx after 10, 20, 40, 80 s or as long as `Retry-After` asks, 1 s pause after every request, no retry on a 4xx |
+| Why not download GeoNames every time? | `extract` in `src/extract/geonames.py` sends `If-Modified-Since`; GeoNames answers 304 when the daily export has not changed, and the copy in `data/raw/` is kept |
 | Is the raw data untouched? | `save_raw` writes the response bytes as received; the SHA-256 in `manifest.csv` proves it |
 | What if you run it twice? | raw folders are replaced (`publish_folder`), the warehouse is rebuilt in one transaction (`load` in `src/load/warehouse.py`), and the checksums are compared |
 | What is the grain? | one row per earthquake (one USGS event) in `fact_earthquake` |

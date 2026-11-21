@@ -22,13 +22,13 @@ log = logging.getLogger(__name__)
 MANIFEST_COLUMNS = ["source", "file", "url", "extracted_at_utc", "n_records", "n_bytes", "sha256"]
 
 
-def polite_get(url, params=None):
+def polite_get(url, params=None, headers=None):
     """GET with an honest User-Agent, a timeout and a pause after every request.
     Retries network errors, 429 (too many requests) and 5xx (server errors)."""
+    headers = {"User-Agent": config.USER_AGENT, **(headers or {})}
     for attempt in range(1, config.MAX_ATTEMPTS + 1):
         try:
-            response = requests.get(url, params=params, headers={"User-Agent": config.USER_AGENT},
-                                    timeout=config.TIMEOUT_SECONDS)
+            response = requests.get(url, params=params, headers=headers, timeout=config.TIMEOUT_SECONDS)
         except (requests.ConnectionError, requests.Timeout) as error:
             wait_before_retry(attempt, f"{type(error).__name__} for {url}")
             continue
@@ -45,8 +45,9 @@ def polite_get(url, params=None):
 
 def wait_before_retry(attempt, problem, retry_after=""):
     """Log the problem, then wait as long as the server asks (Retry-After, in seconds),
-    or else 2, 4, 8 seconds. There is no wait after the last attempt."""
-    wait = int(retry_after) if retry_after.isdigit() else 2 ** attempt
+    or else 10, 20, 40, 80 seconds: a struggling server gets time to recover.
+    There is no wait after the last attempt."""
+    wait = int(retry_after) if retry_after.isdigit() else config.RETRY_BASE_SECONDS * 2 ** attempt
     if attempt == config.MAX_ATTEMPTS:
         log.warning("%s (attempt %d of %d), giving up", problem, attempt, config.MAX_ATTEMPTS)
         return

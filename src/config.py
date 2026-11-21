@@ -40,7 +40,8 @@ CONTACT_EMAIL = os.getenv("CONTACT_EMAIL", "").strip()
 USER_AGENT = f"DSC620 student project ({CONTACT_EMAIL or 'contact e-mail not set'})"
 PAUSE_SECONDS = 1                                  # wait after every request
 TIMEOUT_SECONDS = 60
-MAX_ATTEMPTS = 4                                   # 1 try + 3 retries on network errors, 429, 5xx
+MAX_ATTEMPTS = 5                                   # 1 try + 4 retries on network errors, 429, 5xx
+RETRY_BASE_SECONDS = 5                             # waits of 10, 20, 40, 80 s between attempts
 
 # --------------------------------------------------- business rules
 # R2 Magnitude band: (band_key, label, lowest magnitude). A band runs up to the next

@@ -50,8 +50,10 @@ aftershock. Seven were in 2008, in south Lebanon (Nabatieh and South governorate
    then the two GeoNames files. Every response is saved untouched in `data/raw/`, listed in
    `data/raw/manifest.csv` (source, file, URL, time, records, bytes, SHA-256). Requests carry a
    User-Agent with a contact e-mail, wait 1 s after each other, and retry network errors, 429
-   and 5xx (honouring `Retry-After`). A new download replaces a source's folder only once it is
-   complete, so a re-run replaces files and a failed run leaves the previous ones intact.
+   and 5xx after 10, 20, 40 and 80 s (or as long as `Retry-After` asks). A GeoNames file is
+   downloaded again only if it changed since our copy (`If-Modified-Since`, answer 304). A new
+   download replaces a source's folder only once it is complete, so a re-run replaces files and
+   a failed run leaves the previous ones intact.
 2. **Profile and stage** (`src/transform/staging.py`): one typed staging table per source file
    in `data/staging.db`; the profiling numbers go to the log; invalid rows are flagged by the
    quarantine tests, never deleted.
@@ -68,7 +70,8 @@ The dashboard (`dashboard/app.py`) reads only the warehouse.
 ## Run it from a fresh clone
 
 You need Python 3.12 or 3.13, Git, and an internet connection (for the extraction, and for the
-map outlines in the dashboard). A full run takes about 3 minutes.
+map outlines in the dashboard). A full run takes about 3 minutes, more when the GeoNames
+download server is slow.
 
 Windows (PowerShell or cmd):
 
@@ -104,7 +107,7 @@ the log warns.
 | `run_pipeline.py` | the whole pipeline, 2000 to 2025, log in `logs/pipeline.log` |
 | `run_pipeline.py --skip-extract` | rebuild from the files already in `data/raw/`, without the network (a few seconds) |
 | `run_pipeline.py --years 2023` or `--years 2019-2023` | a smaller run, as in the continuous integration |
-| `python -m pytest` | the 21 unit tests (no network needed) |
+| `python -m pytest` | the 23 unit tests (no network needed) |
 
 ## What a run produces
 
