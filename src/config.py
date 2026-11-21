@@ -75,5 +75,6 @@ MAGNITUDE_RANGE = (4.0, 10.0)
 DEPTH_RANGE_KM = (-10.0, 700.0)                    # negative depth = above sea level
 LEBANON_BOX = {"min_lat": 32.9, "max_lat": 34.8, "min_lon": 35.0, "max_lon": 36.8}
 # Magnitude types listed on the USGS "Magnitude Types" page, in lower case
+# ("mblg" is how the catalogue writes mb_Lg for some networks)
 KNOWN_MAG_TYPES = ("mww", "mwc", "mwb", "mwr", "mw", "ms", "ms_20", "mb", "mfa", "ml",
-                   "md", "mb_lg", "mlg", "mh", "mi", "mwp", "me")
+                   "md", "mb_lg", "mblg", "mlg", "mh", "mi", "mwp", "me")

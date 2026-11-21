@@ -15,6 +15,8 @@ import time
 
 from src import config
 from src.extract import geonames, usgs
+from src.quality import checks
+from src.transform import staging
 
 log = logging.getLogger("pipeline")
 
@@ -49,6 +51,28 @@ def setup_logging():
     )
 
 
+def run_steps(years, skip_extract):
+    """The pipeline itself, step by step."""
+    if skip_extract:
+        log.info("Step 1 extract: skipped, using the files already in data/raw/")
+    else:
+        log.info("Step 1 extract")
+        usgs.extract(years)
+        geonames.extract()
+
+    log.info("Step 2 profile and stage, then flag the invalid rows")
+    quakes = staging.stage_earthquakes(years)
+    staging.profile_earthquakes(quakes)
+    quakes["invalid_reason"] = checks.flag_invalid_rows(quakes, checks.EARTHQUAKE_TESTS, "stg_earthquakes")
+    checks.check_completeness(staging.read_usgs_counts(years), quakes)
+    checks.check_mag_types(quakes)
+    towns = staging.stage_towns()
+    towns["invalid_reason"] = checks.flag_invalid_rows(towns, checks.TOWN_TESTS, "stg_towns")
+    places = staging.stage_lebanese_places()
+    places["invalid_reason"] = checks.flag_invalid_rows(places, checks.LEBANESE_PLACE_TESTS, "stg_lebanese_places")
+    staging.save_staging({"stg_earthquakes": quakes, "stg_towns": towns, "stg_lebanese_places": places})
+
+
 def main():
     args = parse_args()
     setup_logging()
@@ -58,12 +82,7 @@ def main():
     if not config.CONTACT_EMAIL:
         log.warning("CONTACT_EMAIL is not set in .env: the User-Agent carries no contact address")
     try:
-        if args.skip_extract:
-            log.info("Step 1 extract: skipped, using the files already in data/raw/")
-        else:
-            log.info("Step 1 extract")
-            usgs.extract(args.years)
-            geonames.extract()
+        run_steps(args.years, args.skip_extract)
     except Exception:
         log.exception("Pipeline FAILED")          # the traceback goes to the log too
         return 1

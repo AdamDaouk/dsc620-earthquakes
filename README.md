@@ -6,7 +6,8 @@ DSC 620 Data Engineering, LAU, Fall 2026. Topic 3. Adam Daouk, working alone.
 region around Lebanon, Cyprus and Turkey (32 to 43 N, 25 to 45 E), where were they
 concentrated, and which towns were closest to them, especially in Lebanon?
 
-> Work in progress: phase 1 of 6 (extraction) is done. This README is completed in phase 6.
+> Work in progress: phases 1 (extraction) and 2 (staging) of 6 are done. This README is
+> completed in phase 6.
 
 ## Sources
 
@@ -51,4 +52,7 @@ Unit tests: `.venv\Scripts\python -m pytest` (Windows) or `.venv/bin/python -m p
 - `data/raw/geonames/`: `cities1000.zip` and `LB.zip`, exactly as received.
 - `data/raw/manifest.csv`: one row per raw file: source, file, URL, extraction time (UTC),
   number of records (for a count file: the number USGS reports), size and SHA-256.
-- `logs/pipeline.log`: the log of every run.
+- `data/staging.db` (SQLite): one typed staging table per source file, `stg_earthquakes`,
+  `stg_towns` and `stg_lebanese_places`. Each has an `invalid_reason` column, filled by the
+  quarantine tests of `src/quality/checks.py` (empty when the row passes every test).
+- `logs/pipeline.log`: the log of every run, with the profiling numbers and the test results.
