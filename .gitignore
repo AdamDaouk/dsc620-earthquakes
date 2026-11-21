@@ -1,0 +1,15 @@
+# Secrets and local settings: never committed
+.env
+
+# Created by the pipeline (raw downloads, databases, logs): rebuilt by running it
+data/
+logs/
+
+# Course material that is not mine to publish
+course/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
