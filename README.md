@@ -173,6 +173,7 @@ dashboard/app.py           the Dash application (styles in dashboard/assets/)
 tests/                     pytest unit tests
 docs/                      business rules, data tests, diagrams, demo sheet, AI log, proposal
 docs/report/               the report: report.tex (LaTeX), its figures, and report.pdf
+docs/slides/               the talk: slides.pdf and speaker_notes.md
 scripts/proof_topic3.py    the proof-of-access script of the proposal, kept unchanged as history
 .github/workflows/ci.yml   continuous integration
 ```
