@@ -25,8 +25,8 @@ prepare, and residents who felt the February 2023 earthquake.
   Anatolian faults, and the Zagros in Iran.
 - **Nearest towns:** towns on and near the south-east of Crete lead: Néa Anatolí is the
   nearest town of 202 earthquakes, Karpathos 193, Kaló Chorió 187 and Pýrgos 173; then Firá
-  (Santorini) 110 and Anáfi 108, near the 2025 swarm. In Turkey: Timar, north of Lake Van, 91
-  and Göksun 90.
+  (Santorini) 110 and Anáfi 108, near the 2025 swarm. In Turkey: Timar, near Lake Van, 91 and
+  Göksun 90.
 
 **Lebanon.** 34 earthquakes within 100 km of a Lebanese place (rule R5), none of them an
 aftershock. Seven were in 2008, in south Lebanon (Nabatieh and South governorates), within
