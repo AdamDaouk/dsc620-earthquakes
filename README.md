@@ -6,8 +6,8 @@ DSC 620 Data Engineering, LAU, Fall 2026. Topic 3. Adam Daouk, working alone.
 region around Lebanon, Cyprus and Turkey (32 to 43 N, 25 to 45 E), where were they
 concentrated, and which towns were closest to them, especially in Lebanon?
 
-> Work in progress: phases 1 to 4 of 6 (extraction, staging, joins and rules, quality and
-> warehouse) are done. This README is completed in phase 6.
+> Work in progress: phases 1 to 5 of 6 (extraction, staging, joins and rules, quality and
+> warehouse, dashboard) are done. This README is completed in phase 6.
 
 ## Sources
 

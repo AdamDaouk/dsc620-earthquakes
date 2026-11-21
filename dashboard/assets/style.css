@@ -1,0 +1,54 @@
+/* Dash loads every .css file of the assets/ folder automatically. */
+:root {
+  --surface: #fcfcfb;      /* cards and charts */
+  --page: #f9f9f7;         /* the page behind them */
+  --ink: #0b0b0b;
+  --ink-secondary: #52514e;
+  --muted: #6b6a66;
+  --hairline: #e1e0d9;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.page { max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 26px; margin: 0 0 6px; }
+h2 { font-size: 20px; margin: 0 0 4px; }
+h3 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+.question, .section-note { color: var(--ink-secondary); line-height: 1.45; max-width: 900px; margin: 0 0 14px; }
+
+/* One row of filters above everything they apply to; it stays visible while scrolling */
+.filters {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: flex-start;
+  padding: 12px 16px; background: var(--surface);
+  border: 1px solid var(--hairline); border-radius: 10px;
+}
+.filter-years { flex: 1 1 360px; }
+.filter-label { font-size: 12px; font-weight: 600; color: var(--ink-secondary); margin-bottom: 6px; }
+.filter label { margin-right: 14px; font-size: 14px; }
+
+section { margin-top: 28px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.tile, .card { background: var(--surface); border: 1px solid var(--hairline); border-radius: 10px; }
+.tile { padding: 12px 14px; }
+.tile-label { font-size: 13px; color: var(--ink-secondary); }
+.tile-value { font-size: 28px; font-weight: 600; margin-top: 2px; }
+.tile-caption { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.card { padding: 12px; margin-bottom: 12px; min-width: 0; }
+.two-columns { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; }
+@media (max-width: 900px) { .two-columns { grid-template-columns: 1fr; } }
+
+details summary { cursor: pointer; color: var(--ink-secondary); font-size: 14px; margin-top: 4px; }
+.table-view, .events-table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.table-view { margin-top: 8px; }
+.events-table { width: 100%; }
+.table-view th, .table-view td { padding: 3px 12px; border-bottom: 1px solid var(--hairline); text-align: right; }
+.events-table th, .events-table td { padding: 5px 10px; border-bottom: 1px solid var(--hairline); text-align: left; }
+.events-table th, .table-view th { font-weight: 600; color: var(--ink-secondary); }
+
+footer { margin-top: 32px; color: var(--muted); font-size: 13px; line-height: 1.5; }
