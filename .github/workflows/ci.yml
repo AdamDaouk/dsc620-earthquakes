@@ -1,0 +1,53 @@
+# Continuous integration: on every push, run the unit tests and a small end-to-end run of the
+# pipeline (one year), on the two Python versions the project supports.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install the requirements
+        run: pip install -r requirements.txt
+
+      - name: Unit tests
+        run: pytest -v
+
+      - name: End-to-end run on one year (extract, stage, join, test, load)
+        run: python run_pipeline.py --years 2023
+
+      - name: A second run must change nothing (idempotent load)
+        run: |
+          python run_pipeline.py --years 2023 --skip-extract
+          tail -n 20 logs/pipeline.log | grep "Re-run check: every table is identical to the previous run"
+
+      - name: The dashboard answers from the warehouse
+        run: |
+          python -c "
+          import sys; sys.path.insert(0, 'dashboard')
+          import app
+          app.update_region([2023, 2023], [1, 2, 3, 4], 'include')
+          app.update_lebanon([2023, 2023], [1, 2, 3, 4], 'exclude')
+          print('dashboard callbacks OK')
+          "
+
+      - name: Keep the pipeline log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pipeline-log-python-${{ matrix.python-version }}
+          path: logs/pipeline.log

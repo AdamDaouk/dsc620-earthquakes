@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1270" height="420" viewBox="0 0 1270 420" font-family="Segoe UI, system-ui, sans-serif">
+  <title>Architecture: from the sources to the dashboard</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#6b6a66"/>
+    </marker>
+  </defs>
+  <rect width="1270" height="420" fill="#ffffff"/>
+
+  <!-- column headers -->
+  <g font-size="11" font-weight="600" fill="#52514e" letter-spacing="0.6">
+    <text x="20" y="28">SOURCES</text>
+    <text x="230" y="28">1 EXTRACT: RAW LAYER</text>
+    <text x="440" y="28">2 STAGE: STAGING LAYER</text>
+    <text x="650" y="28">3-4 TRANSFORM AND TEST</text>
+    <text x="860" y="28">5 LOAD: WAREHOUSE</text>
+    <text x="1070" y="28">SERVE</text>
+  </g>
+
+  <!-- boxes: the three data layers in blue, the rest in gray -->
+  <g stroke-width="1.5">
+    <rect x="20" y="40" width="180" height="135" rx="8" fill="#f7f7f5" stroke="#c3c2b7"/>
+    <rect x="20" y="195" width="180" height="135" rx="8" fill="#f7f7f5" stroke="#c3c2b7"/>
+    <rect x="230" y="40" width="180" height="290" rx="8" fill="#f3f7fd" stroke="#2a78d6"/>
+    <rect x="440" y="40" width="180" height="290" rx="8" fill="#f3f7fd" stroke="#2a78d6"/>
+    <rect x="650" y="40" width="180" height="290" rx="8" fill="#f7f7f5" stroke="#c3c2b7"/>
+    <rect x="860" y="40" width="180" height="290" rx="8" fill="#f3f7fd" stroke="#2a78d6"/>
+    <rect x="1070" y="40" width="180" height="290" rx="8" fill="#f7f7f5" stroke="#c3c2b7"/>
+  </g>
+
+  <!-- arrows -->
+  <g stroke="#6b6a66" stroke-width="1.5" marker-end="url(#arrow)">
+    <line x1="202" y1="107" x2="227" y2="107"/>
+    <line x1="202" y1="262" x2="227" y2="262"/>
+    <line x1="412" y1="185" x2="437" y2="185"/>
+    <line x1="622" y1="185" x2="647" y2="185"/>
+    <line x1="832" y1="185" x2="857" y2="185"/>
+    <line x1="1042" y1="185" x2="1067" y2="185"/>
+  </g>
+
+  <!-- box titles -->
+  <g font-size="14" font-weight="600" fill="#0b0b0b">
+    <text x="32" y="64">USGS catalogue</text>
+    <text x="32" y="219">GeoNames</text>
+    <text x="242" y="64">Raw layer</text>
+    <text x="452" y="64">Staging layer</text>
+    <text x="662" y="64">Join, rules, tests</text>
+    <text x="872" y="64">Warehouse</text>
+    <text x="1082" y="64">Dashboard (Dash)</text>
+  </g>
+
+  <!-- box text -->
+  <g font-size="12" fill="#2f2e2b">
+    <text x="32" y="86">API (FDSN event service)</text>
+    <text x="32" y="104">GeoJSON, no key</text>
+    <text x="32" y="122">count, then pages of 500</text>
+    <text x="32" y="140">5,194 events, 2000-2025</text>
+    <text x="32" y="158">U.S. public domain</text>
+
+    <text x="32" y="241">files: zipped TSV, UTF-8</text>
+    <text x="32" y="259">cities1000.zip: 172,046</text>
+    <text x="32" y="277">LB.zip: 24,746 places</text>
+    <text x="32" y="295">no key, CC BY 4.0</text>
+
+    <text x="242" y="112">every response untouched</text>
+    <text x="242" y="130">usgs/: a count file and</text>
+    <text x="242" y="148">the pages of each year</text>
+    <text x="242" y="166">geonames/: the two zips</text>
+    <text x="242" y="192">manifest.csv: source, URL,</text>
+    <text x="242" y="210">time, records, SHA-256</text>
+    <text x="242" y="236">a new download replaces</text>
+    <text x="242" y="254">the old one only once it</text>
+    <text x="242" y="272">is complete</text>
+
+    <text x="452" y="112">one typed table per file:</text>
+    <text x="452" y="130">stg_earthquakes 5,194</text>
+    <text x="452" y="148">stg_towns 6,043</text>
+    <text x="452" y="166">stg_lebanese_places 3,713</text>
+    <text x="452" y="192">renamed, cast, cleaned,</text>
+    <text x="452" y="210">profiled; invalid rows are</text>
+    <text x="452" y="228">flagged by the quarantine</text>
+    <text x="452" y="246">tests, never deleted</text>
+
+    <text x="662" y="88">valid rows only</text>
+    <text x="662" y="112">nearest town (R3) and</text>
+    <text x="662" y="130">nearest Lebanese place</text>
+    <text x="662" y="148">(R4), haversine distance</text>
+    <text x="662" y="166">stop test: one row per</text>
+    <text x="662" y="184">earthquake after a join</text>
+    <text x="662" y="206">bands (R2), within 100 km</text>
+    <text x="662" y="224">of Lebanon (R5),</text>
+    <text x="662" y="242">aftershocks (R6)</text>
+    <text x="662" y="264">14 data tests, severity</text>
+    <text x="662" y="280">quarantine, stop or warn</text>
+
+    <text x="872" y="112">star schema, SQLite</text>
+    <text x="872" y="130">fact_earthquake 5,194</text>
+    <text x="872" y="148">(one row per earthquake)</text>
+    <text x="872" y="166">4 dimensions: date, town,</text>
+    <text x="872" y="184">Lebanese place, band</text>
+    <text x="872" y="202">quarantine, completeness</text>
+    <text x="872" y="228">rebuilt in one transaction;</text>
+    <text x="872" y="246">re-run check: checksums</text>
+    <text x="872" y="264">of every table</text>
+
+    <text x="1082" y="88">reads the warehouse only</text>
+    <text x="1082" y="112">Region: map, earthquakes</text>
+    <text x="1082" y="130">per year with and without</text>
+    <text x="1082" y="148">aftershocks, nearest towns</text>
+    <text x="1082" y="174">Lebanon: per year within</text>
+    <text x="1082" y="192">100 km, the events and</text>
+    <text x="1082" y="210">their nearest places</text>
+    <text x="1082" y="236">filters: years, magnitude</text>
+    <text x="1082" y="254">band, aftershocks</text>
+  </g>
+
+  <!-- paths in the repository -->
+  <g font-size="11" fill="#6b6a66" font-family="Consolas, Menlo, monospace">
+    <text x="242" y="86">data/raw/</text>
+    <text x="452" y="86">data/staging.db</text>
+    <text x="872" y="86">data/warehouse.db</text>
+    <text x="242" y="316">src/extract/</text>
+    <text x="452" y="316">src/transform/staging.py</text>
+    <text x="662" y="298">transform/nearest.py</text>
+    <text x="662" y="310">transform/rules.py</text>
+    <text x="662" y="322">quality/checks.py</text>
+    <text x="872" y="316">src/load/warehouse.py</text>
+    <text x="1082" y="316">dashboard/app.py</text>
+  </g>
+
+  <!-- how it runs -->
+  <rect x="20" y="350" width="1230" height="54" rx="8" fill="#f7f7f5" stroke="#c3c2b7" stroke-width="1.5"/>
+  <g font-size="12" fill="#2f2e2b">
+    <text x="34" y="372">One command, python run_pipeline.py, runs steps 1 to 5 and writes logs/pipeline.log; --skip-extract rebuilds everything from data/raw/ without the network.</text>
+    <text x="34" y="392">Data tests run on every run. GitHub Actions runs the unit tests and a one-year end-to-end run on every push.</text>
+  </g>
+</svg>
