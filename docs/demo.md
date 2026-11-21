@@ -18,6 +18,13 @@ Ctrl + mouse wheel.
 3. `.venv\Scripts\python dashboard\app.py`, open http://127.0.0.1:8050, check that the page and
    the map show, then press Ctrl+C in the window to stop it.
 
+## Within the hour before the talk
+
+Run `.venv\Scripts\python run_pipeline.py` once more. GeoNames re-exports its files every day
+and USGS revises events, so this run makes the one during the talk compare itself with a
+download from the same day: it should end with `Re-run check: every table is identical to the
+previous run`.
+
 ## Just before the talk
 
 1. Open two PowerShell windows in the project folder.
@@ -32,6 +39,10 @@ time): type `.venv\Scripts\python run_pipeline.py --skip-extract`, which rebuild
 from `data\raw\` in a few seconds. If plan A fails because the network is down, the log ends
 with `Pipeline FAILED` after the retries, and `data\raw\` still holds the previous download:
 run plan B. That shows two reliability features in one go.
+
+If a table says `CHANGED (was ... rows, checksum ...)`, a source really changed since the run
+before (a new GeoNames export, or an event revised by USGS). Say so: the check is doing its job.
+Then run plan B once; a second run on the same raw files says the tables are identical.
 
 Point at, in order:
 

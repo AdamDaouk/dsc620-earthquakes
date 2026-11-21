@@ -108,6 +108,7 @@ the log warns.
 | `run_pipeline.py --skip-extract` | rebuild from the files already in `data/raw/`, without the network (a few seconds) |
 | `run_pipeline.py --years 2023` or `--years 2019-2023` | a smaller run, as in the continuous integration |
 | `python -m pytest` | the 23 unit tests (no network needed) |
+| `scripts/show_table.py data/warehouse.db [table] [rows]` | a read-only look at the tables, their row counts and first rows |
 
 ## What a run produces
 
@@ -175,6 +176,7 @@ docs/                      business rules, data tests, diagrams, demo sheet, AI 
 docs/report/               the report: report.tex (LaTeX), its figures, and report.pdf
 docs/slides/               the talk: slides.pdf and speaker_notes.md
 scripts/proof_topic3.py    the proof-of-access script of the proposal, kept unchanged as history
+scripts/show_table.py      a read-only look at the tables of staging.db or warehouse.db
 .github/workflows/ci.yml   continuous integration
 ```
 
