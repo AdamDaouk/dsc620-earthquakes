@@ -1,7 +1,7 @@
 """Data tests, run on every pipeline run. Each test has a severity:
 
     quarantine  the rows that fail are set aside with the reason, never silently deleted
-    stop        the pipeline stops, because the pipeline itself is wrong (added in phases 3-4)
+    stop        the pipeline stops before loading, because the pipeline itself is wrong
     warn        the problem is logged and the rows are kept
 
 A quarantine test is a function that takes a staging table and returns True for the
@@ -96,6 +96,26 @@ def flag_invalid_rows(table, tests, table_name):
     return reasons
 
 
+def valid_rows(table):
+    """The rows of a staging table that passed every quarantine test."""
+    return table[table["invalid_reason"].isna()]
+
+
+def build_quarantine(staged, run_time):
+    """The quarantine table: every flagged row of the staging tables, with its reasons.
+    staged is {staging table name: (table, name of its id column)}."""
+    parts = []
+    for source, (table, id_column) in staged.items():
+        flagged = table[table["invalid_reason"].notna()]
+        parts.append(pd.DataFrame({"source": source, "record_id": flagged[id_column].astype("str"),
+                                   "reason": flagged["invalid_reason"]}))
+    quarantine = pd.concat(parts, ignore_index=True)
+    quarantine["run_time_utc"] = run_time
+    log.info("Quarantine: %d rows set aside%s", len(quarantine),
+             "" if quarantine.empty else ": " + str(quarantine["reason"].value_counts().to_dict()))
+    return quarantine
+
+
 # --------------------------------------------------------------- stop tests
 def check_one_row_per_earthquake(before, after, join_name, key_column):
     """Stop test: a nearest-place join must keep exactly one row per earthquake, and give
@@ -111,6 +131,33 @@ def check_one_row_per_earthquake(before, after, join_name, key_column):
         raise RuntimeError(f"STOP test failed after the {join_name} join: " + "; ".join(problems))
     log.info("Test (stop) one row per earthquake after the %s join: %d rows before, %d after",
              join_name, len(before), len(after))
+
+
+RELATIONSHIPS = [               # (key of fact_earthquake, dimension holding it)
+    ("date_key", "dim_date"),
+    ("town_key", "dim_town"),
+    ("lb_place_key", "dim_lebanese_place"),
+    ("band_key", "dim_magnitude_band"),
+]
+
+
+def check_relationships(tables):
+    """Stop test (relationships): every key of the fact table exists in its dimension."""
+    fact = tables["fact_earthquake"]
+    for key, dimension in RELATIONSHIPS:
+        orphans = ~fact[key].isin(tables[dimension][key])
+        if orphans.any():
+            raise RuntimeError(f"STOP test failed: {orphans.sum()} fact rows have a {key} missing from {dimension}")
+        log.info("Test (stop) relationships: every %s of fact_earthquake exists in %s", key, dimension)
+
+
+def check_row_balance(name, entered, loaded, quarantined):
+    """Stop test: every row that entered is either loaded or quarantined; none is lost."""
+    if entered != loaded + quarantined:
+        raise RuntimeError(f"STOP test failed, {name}: {entered} rows entered, "
+                           f"but {loaded} loaded + {quarantined} quarantined")
+    log.info("Test (stop) row counts %s: %d entered = %d loaded + %d quarantined",
+             name, entered, loaded, quarantined)
 
 
 # --------------------------------------------------------------- warn tests
