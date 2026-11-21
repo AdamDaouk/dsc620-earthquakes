@@ -85,8 +85,8 @@ the border in Syria, 76 km from Qarha in Akkar. None of the 34 is an aftershock.
 This is the problem I want to talk about. My plan was to use the cities1000 file for every
 nearest town. When I counted, it had only 50 Lebanese towns inside my box. The reason: GeoNames
 has a population figure for only 42 of the 3,723 populated places in Lebanon, and cities1000
-only keeps places with a population of 1,000 or more on record. My instructor spotted the same
-thing in his feedback. So for Lebanon I use the Lebanese file itself: all 3,713 populated places,
+only keeps places with more than 1,000 people on record, plus district and governorate seats.
+My instructor spotted the same thing in the feedback on my proposal. So for Lebanon I use the Lebanese file itself: all 3,713 populated places,
 after removing the abandoned, historical and destroyed ones, and I measure the distance to the
 nearest one. It matters: with cities1000 alone, 16 of the 34 earthquakes near Lebanon would have
 been described as nearest to a Syrian town.

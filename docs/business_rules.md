@@ -54,9 +54,11 @@ The nearest Lebanese place is the **LB.zip** place of feature class **P** (popul
 abandoned (**PPLQ**), historical (**PPLH**) and destroyed (**PPLW**) places
 (`EXCLUDED_FEATURE_CODES`).
 
-- Why LB.zip and not cities1000: cities1000 keeps only places with 1,000 or more inhabitants
-  on record, and very few Lebanese places have a population figure in GeoNames (the instructor
-  counted 42 of 3,723 populated places in LB.zip). The pipeline logs both numbers.
+- Why LB.zip and not cities1000: cities1000 keeps only places with more than 1,000 inhabitants
+  on record, plus the seats of administrative areas, and very few Lebanese places have a
+  population figure in GeoNames (the instructor counted 42 of 3,723 populated places in LB.zip).
+  So cities1000 has only 50 Lebanese towns inside the box: 39 with a population figure and 11
+  district seats without one. The pipeline logs these counts.
 - Same row-count check as R3: one row per earthquake.
 - Code: candidates in `stage_lebanese_places` (`src/transform/staging.py`), join in `add_nearest`.
 

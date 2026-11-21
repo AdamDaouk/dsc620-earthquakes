@@ -74,8 +74,9 @@ Point at, in order:
 - **Lost letters:** 730 USGS place names lose letters outside Latin-1 (`Nurda??` for Nurdağı),
   so town names come from GeoNames, where they are intact.
 - **Missing Lebanese towns:** only 50 Lebanese towns are in cities1000 inside the box, because
-  it keeps places with 1,000+ people on record and only 42 of the 3,723 Lebanese populated places
-  have a population figure. So the Lebanon answers use LB.zip (rule R4).
+  it keeps places with more than 1,000 people on record (plus administrative seats: 11 of the 50)
+  and only 42 of the 3,723 Lebanese populated places have a population figure. So the Lebanon
+  answers use LB.zip (rule R4).
 - **A swarm is not an aftershock sequence:** 351 events in February 2025 near Santorini, none of
   7.0 or more, so rule R6 does not remove them.
 
