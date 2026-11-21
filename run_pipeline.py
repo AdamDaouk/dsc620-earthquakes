@@ -16,7 +16,7 @@ import time
 from src import config
 from src.extract import geonames, usgs
 from src.quality import checks
-from src.transform import staging
+from src.transform import nearest, rules, staging
 
 log = logging.getLogger("pipeline")
 
@@ -51,15 +51,18 @@ def setup_logging():
     )
 
 
-def run_steps(years, skip_extract):
-    """The pipeline itself, step by step."""
+# ------------------------------------------------------------------- the steps
+def extract(years, skip_extract):
     if skip_extract:
         log.info("Step 1 extract: skipped, using the files already in data/raw/")
-    else:
-        log.info("Step 1 extract")
-        usgs.extract(years)
-        geonames.extract()
+        return
+    log.info("Step 1 extract")
+    usgs.extract(years)
+    geonames.extract()
 
+
+def stage(years):
+    """Build the three staging tables, profile them and flag their invalid rows."""
     log.info("Step 2 profile and stage, then flag the invalid rows")
     quakes = staging.stage_earthquakes(years)
     staging.profile_earthquakes(quakes)
@@ -71,6 +74,30 @@ def run_steps(years, skip_extract):
     places = staging.stage_lebanese_places()
     places["invalid_reason"] = checks.flag_invalid_rows(places, checks.LEBANESE_PLACE_TESTS, "stg_lebanese_places")
     staging.save_staging({"stg_earthquakes": quakes, "stg_towns": towns, "stg_lebanese_places": places})
+    return quakes, towns, places
+
+
+def join_and_derive(quakes, towns, places):
+    """Join the valid earthquakes to their nearest town (R3) and Lebanese place (R4),
+    checking the row count after each join, then apply rules R2, R5 and R6."""
+    log.info("Step 3 join and derive (valid rows only)")
+    quakes = quakes[quakes["invalid_reason"].isna()]
+    towns = towns[towns["invalid_reason"].isna()]
+    places = places[places["invalid_reason"].isna()]
+    events = nearest.add_nearest(quakes, towns, "town_key", "distance_to_town_km")
+    checks.check_one_row_per_earthquake(quakes, events, "nearest town (R3)", "town_key")
+    events = nearest.add_nearest(events, places, "lb_place_key", "distance_to_lebanon_km")
+    checks.check_one_row_per_earthquake(quakes, events, "nearest Lebanese place (R4)", "lb_place_key")
+    events = rules.derive(events)
+    rules.log_answer(events, towns, places)
+    return events
+
+
+def run_steps(years, skip_extract):
+    """The pipeline itself, step by step."""
+    extract(years, skip_extract)
+    quakes, towns, places = stage(years)
+    join_and_derive(quakes, towns, places)
 
 
 def main():

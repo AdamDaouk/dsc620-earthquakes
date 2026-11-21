@@ -96,6 +96,23 @@ def flag_invalid_rows(table, tests, table_name):
     return reasons
 
 
+# --------------------------------------------------------------- stop tests
+def check_one_row_per_earthquake(before, after, join_name, key_column):
+    """Stop test: a nearest-place join must keep exactly one row per earthquake, and give
+    every earthquake a place. Anything else is a bug in the pipeline, so it stops."""
+    problems = []
+    if len(after) != len(before):
+        problems.append(f"{len(before)} rows before the join, {len(after)} after")
+    if after["event_id"].duplicated().any():
+        problems.append("an event id appears twice")
+    if after[key_column].isna().any():
+        problems.append(f"{after[key_column].isna().sum()} earthquakes without a place")
+    if problems:
+        raise RuntimeError(f"STOP test failed after the {join_name} join: " + "; ".join(problems))
+    log.info("Test (stop) one row per earthquake after the %s join: %d rows before, %d after",
+             join_name, len(before), len(after))
+
+
 # --------------------------------------------------------------- warn tests
 def check_completeness(usgs_counts, quakes):
     """Warn test: in every year, the events received must equal the number that the USGS

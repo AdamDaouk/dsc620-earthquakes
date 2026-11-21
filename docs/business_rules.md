@@ -13,7 +13,8 @@ borders included (`REGION`), and its magnitude is **4.0 or more** (`MIN_MAGNITUD
 **2000 to 2025** (`FIRST_YEAR`, `LAST_YEAR`), UTC dates.
 
 - Applied in the USGS search itself (extraction), and checked again by a data test: an
-  epicentre outside the box is quarantined.
+  epicentre outside the box is quarantined. Code: `search_params` in `src/extract/usgs.py`,
+  `outside_region` in `src/quality/checks.py`.
 - The box is centred on Lebanon, Cyprus and Turkey but also covers parts of Greece, Syria,
   Iraq, Iran, Armenia and Georgia. That is fine: the country of the nearest town is an
   attribute, and the Lebanon answers come from R4 and R5, not from the box.
@@ -29,7 +30,7 @@ borders included (`REGION`), and its magnitude is **4.0 or more** (`MIN_MAGNITUD
 
 (`MAGNITUDE_BANDS`) Each band includes its lower bound and excludes its upper bound, so every
 magnitude falls in exactly one band. Magnitudes are compared as published by USGS, whatever
-their type (see the limitation below).
+their type (see the limitation below). Code: `magnitude_band` in `src/transform/rules.py`.
 
 ## R3 Nearest town
 
@@ -42,6 +43,9 @@ distance from the epicentre, computed with the haversine formula and an Earth ra
   nearest town that lies just outside it.
 - The join must keep **one row per earthquake**: the row count is checked before and after
   (a stop test).
+- Code: candidates in `stage_towns` (`src/transform/staging.py`), distances and join in
+  `haversine_km` and `add_nearest` (`src/transform/nearest.py`), row-count check in
+  `check_one_row_per_earthquake` (`src/quality/checks.py`).
 
 ## R4 Nearest Lebanese place
 
@@ -54,12 +58,14 @@ abandoned (**PPLQ**), historical (**PPLH**) and destroyed (**PPLW**) places
   on record, and very few Lebanese places have a population figure in GeoNames (the instructor
   counted 42 of 3,723 populated places in LB.zip). The pipeline logs both numbers.
 - Same row-count check as R3: one row per earthquake.
+- Code: candidates in `stage_lebanese_places` (`src/transform/staging.py`), join in `add_nearest`.
 
 ## R5 Within 100 km of Lebanon
 
 An earthquake is **near Lebanon** when its R4 distance is **100 km or less** (`NEAR_LEBANON_KM`).
 All the Lebanon answers (earthquakes per year near Lebanon, nearest Lebanese places) use only
-these earthquakes.
+these earthquakes. The distance is rounded to 0.1 km before the comparison, so the rule agrees
+with the distance shown in the dashboard. Code: `near_lebanon` in `src/transform/rules.py`.
 
 ## R6 Aftershock
 
@@ -74,7 +80,11 @@ magnitude 7.0 or more (a mainshock), at a great-circle distance of at most **100
 - Why: the February 2023 sequence alone adds hundreds of events (instructor's feedback), so
   the yearly counts are shown with and without aftershocks.
 - This is a simple fixed window. It ignores the aftershocks of smaller mainshocks, and an
-  unrelated earthquake inside the window would be counted as an aftershock.
+  unrelated earthquake inside the window would be counted as an aftershock. It also leaves
+  swarms without a large mainshock untouched: the February 2025 swarm between Santorini and
+  Amorgos (351 events of magnitude 4+, the largest 5.3) stays in the counts without aftershocks.
+- Code: `find_sequences` in `src/transform/rules.py`. The mainshocks are taken largest first,
+  then earliest, and an event keeps the first mainshock that claims it.
 
 ## Limitation shared by all rules: magnitude types
 
