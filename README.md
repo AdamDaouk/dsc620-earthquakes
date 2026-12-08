@@ -186,6 +186,7 @@ the project folder, as it would replace `data/raw/`.
 ## AI assistant
 
 I used Claude (Anthropic) as a coding assistant; [docs/ai_log.md](docs/ai_log.md) lists what it
-helped with in each session. I made no changes of my own to its output.
+helped with in each session. I made no changes of my own to its output, but I verified all of it,
+and I take full responsibility for the code and the report.
 
 Data: USGS earthquake catalogue (public domain); GeoNames (CC BY 4.0, https://www.geonames.org).
